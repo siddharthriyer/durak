@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Durak</title>
-<meta name="description" content="Podkidnoy Durak — play the computer or a friend by link.">
+<meta name="description" content="Podkidnoy Durak for 2–3 players — play the computer or friends by link.">
 <style>
 :root{--felt:#1f5a3c;--gold:#e8c36a;--cream:#fbf7ee;--ink:#1d1a16;--red:#b3261e;--cw:clamp(52px,15vw,84px)}
 *{box-sizing:border-box}
@@ -15,10 +15,11 @@ body{font-family:Georgia,"Iowan Old Style",Palatino,"Palatino Linotype",serif;co
 header{display:flex;align-items:center;gap:.6rem;padding:.6rem 1rem;flex-wrap:wrap}
 h1{font-size:1.35rem;margin:0;letter-spacing:.12em;font-variant:small-caps;font-weight:normal}
 .trumpbadge{font-size:.85rem;opacity:.9;padding:.15rem .6rem;border:1px solid rgba(255,255,255,.25);border-radius:999px}
+.trumpbadge[hidden]{display:none}
 .spacer{flex:1}
 .conn{font-size:.8rem;opacity:.8;display:flex;align-items:center;gap:.35rem}
-.conn::before{content:"";width:.5rem;height:.5rem;border-radius:50%;background:#888}
 .conn[hidden]{display:none}
+.conn::before{content:"";width:.5rem;height:.5rem;border-radius:50%;background:#888}
 .conn.on::before{background:#7fd88f}.conn.off::before{background:#e06b5f}
 .btn{font:inherit;font-size:.95rem;background:rgba(0,0,0,.25);color:#f3efe4;border:1px solid rgba(255,255,255,.3);border-radius:999px;padding:.45rem 1rem;cursor:pointer}
 .btn:hover{background:rgba(0,0,0,.42)}
@@ -26,15 +27,20 @@ h1{font-size:1.35rem;margin:0;letter-spacing:.12em;font-variant:small-caps;font-
 .btn.primary:hover{background:#f2d389}
 .btn[hidden]{display:none}
 main{flex:1;display:flex;flex-direction:column;gap:.5rem;padding:0 .5rem .8rem;max-width:1040px;width:100%;margin:0 auto}
-.seat{display:flex;flex-direction:column;align-items:center;gap:.25rem}
-.who{font-size:.85rem;letter-spacing:.05em;opacity:.85}
+.opps{display:flex;justify-content:space-around;gap:.5rem}
+.seat{display:flex;flex-direction:column;align-items:center;gap:.25rem;min-width:0}
+.who{font-size:.85rem;letter-spacing:.04em;opacity:.85;text-align:center;padding:.1rem .6rem;border-radius:999px;border:1px solid transparent}
 .who b{font-weight:normal;color:var(--gold)}
+.who em{font-style:normal;opacity:.65}
+.seat.turn .who{opacity:1;border-color:rgba(232,195,106,.6);background:rgba(0,0,0,.18)}
+.seat.out .hand{opacity:.35}
 .hand{display:flex;justify-content:center;align-items:flex-end;width:100%;min-height:calc(var(--cw)*1.42 + 22px);padding-top:20px}
 .hand .card{margin-left:var(--ov,6px);transition:transform .14s ease,filter .14s}
 .hand .card:first-child{margin-left:0}
-.opp .hand{--cw:clamp(34px,8.5vw,56px);min-height:calc(var(--cw)*1.42 + 4px);padding-top:0}
-.opp .hand .card{margin-left:calc(var(--cw)*-.58)}
-.opp .hand .card:first-child{margin-left:0}
+.opps .hand{--cw:clamp(34px,8.5vw,56px);min-height:calc(var(--cw)*1.42 + 4px);padding-top:0}
+.opps.multi .hand{--cw:clamp(28px,6.5vw,48px)}
+.opps .hand .card{margin-left:calc(var(--cw)*-.58)}
+.opps .hand .card:first-child{margin-left:0}
 .mid{flex:1;display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:.6rem;min-height:calc(var(--cw)*3.3)}
 .table{display:flex;flex-wrap:wrap;justify-content:center;align-content:center;gap:.35rem .6rem;min-height:100%}
 .pair{position:relative;width:calc(var(--cw)*1.36);height:calc(var(--cw)*1.42 + var(--cw)*.36)}
@@ -67,8 +73,7 @@ main{flex:1;display:flex;flex-direction:column;gap:.5rem;padding:0 .5rem .8rem;m
 .pile{position:relative;width:calc(var(--cw)*1.55);height:calc(var(--cw)*1.6);display:flex;align-items:center;justify-content:center}
 .pile .card{position:absolute}
 .deck .trumpcard{left:calc(var(--cw)*.42);transform:rotate(90deg)}
-.deck .stack{left:0}
-.deck .stack{box-shadow:2px 2px 0 #5d171b,4px 4px 0 #4c1216,0 6px 10px rgba(0,0,0,.4)}
+.deck .stack{left:0;box-shadow:2px 2px 0 #5d171b,4px 4px 0 #4c1216,0 6px 10px rgba(0,0,0,.4)}
 .pile .count{position:absolute;bottom:calc(var(--cw)*-.25);left:0;right:0;text-align:center;font-size:.8rem;opacity:.8}
 .pile .bigsuit{font-size:calc(var(--cw)*.7);opacity:.55}
 .disc .card:nth-child(1){transform:rotate(-14deg)}.disc .card:nth-child(2){transform:rotate(9deg)}.disc .card:nth-child(3){transform:rotate(-3deg)}
@@ -76,20 +81,25 @@ main{flex:1;display:flex;flex-direction:column;gap:.5rem;padding:0 .5rem .8rem;m
 .status small{display:block;font-size:.85rem;opacity:.75;min-height:1.2em}
 .actions{display:flex;gap:.6rem;justify-content:center;min-height:2.4rem}
 /* overlay */
-.overlay{position:fixed;inset:0;background:rgba(6,24,15,.72);display:flex;align-items:center;justify-content:center;padding:1rem;z-index:10}
+.overlay{position:fixed;inset:0;background:rgba(6,24,15,.72);display:flex;align-items:center;justify-content:center;padding:1rem;z-index:10;overflow:auto}
 .overlay[hidden]{display:none}
-.panel{background:#fbf7ee;color:var(--ink);border-radius:14px;padding:1.6rem 1.5rem;max-width:430px;width:100%;box-shadow:0 20px 50px rgba(0,0,0,.5)}
+.panel{background:#fbf7ee;color:var(--ink);border-radius:14px;padding:1.6rem 1.5rem;max-width:440px;width:100%;box-shadow:0 20px 50px rgba(0,0,0,.5);margin:auto}
 .panel h2{margin:0 0 .3rem;font-weight:normal;font-variant:small-caps;letter-spacing:.1em;font-size:1.8rem}
+.panel h3{margin:1.1rem 0 .45rem;font-weight:normal;font-size:1rem;color:#6b6253}
 .panel p{margin:.4rem 0 1rem;line-height:1.45}
 .panel .btn{color:var(--ink);border-color:#bfb39a;background:#fff}
 .panel .btn:hover{background:#f1ead9}
 .panel .btn.primary{background:#2b6b48;color:#fff;border-color:#2b6b48}
 .panel .btn.primary:hover{background:#235a3c}
 .panel .row{display:flex;gap:.5rem;flex-wrap:wrap}
-.panel input{font:inherit;font-size:.85rem;width:100%;padding:.5rem .6rem;border:1px solid #bfb39a;border-radius:8px;background:#fff;color:var(--ink);margin-bottom:.6rem}
+.panel input{font:inherit;font-size:.9rem;width:100%;padding:.5rem .6rem;border:1px solid #bfb39a;border-radius:8px;background:#fff;color:var(--ink);margin-bottom:.6rem;user-select:text;-webkit-user-select:text}
+.panel label{font-size:.9rem;color:#6b6253}
 .panel details{margin-top:1.1rem;font-size:.9rem;line-height:1.45}
 .panel summary{cursor:pointer;color:#2b6b48}
 .panel ul{padding-left:1.1rem;margin:.5rem 0}
+.seats{list-style:none;padding:0;margin:.2rem 0 1rem}
+.seats li{padding:.4rem .6rem;border-bottom:1px solid #e6dcc7;display:flex;justify-content:space-between}
+.seats li span{color:#6b6253;font-size:.85rem}
 .muted{color:#6b6253;font-size:.9rem}
 @media (max-width:560px){header{padding:.5rem .7rem}.mid{gap:.25rem}.pile{width:calc(var(--cw)*1.2)}}
 </style>
@@ -104,10 +114,7 @@ main{flex:1;display:flex;flex-direction:column;gap:.5rem;padding:0 .5rem .8rem;m
 </header>
 
 <main>
-  <section class="seat opp">
-    <div class="who" id="oppName"></div>
-    <div class="hand" id="oppHand"></div>
-  </section>
+  <section class="opps" id="opps"></section>
 
   <section class="mid">
     <div class="pile deck" id="deck"></div>
@@ -122,7 +129,7 @@ main{flex:1;display:flex;flex-direction:column;gap:.5rem;padding:0 .5rem .8rem;m
     <button class="btn primary" id="againBtn" hidden>Play again</button>
   </div>
 
-  <section class="seat me">
+  <section class="seat me" id="meSeat">
     <div class="hand mine" id="myHand"></div>
     <div class="who" id="myName"></div>
   </section>
@@ -134,7 +141,7 @@ main{flex:1;display:flex;flex-direction:column;gap:.5rem;padding:0 .5rem .8rem;m
 
 <script>
 "use strict";
-/* ───────── engine ───────── */
+/* ───────── engine (2–3 players) ───────── */
 const SYM={s:"\u2660\uFE0E",h:"\u2665\uFE0E",d:"\u2666\uFE0E",c:"\u2663\uFE0E"};
 const SUITNAME={s:"spades",h:"hearts",d:"diamonds",c:"clubs"};
 const RN=r=>({11:"J",12:"Q",13:"K",14:"A"})[r]||String(r);
@@ -142,23 +149,33 @@ const key=c=>c.r+c.s;
 const clone=o=>JSON.parse(JSON.stringify(o));
 function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
 
-function newGame(){
-  const deck=[];for(const s of "shdc")for(let r=6;r<=14;r++)deck.push({r,s});
+function newGame(kinds,names){
+  const n=kinds.length,deck=[];
+  for(const s of "shdc")for(let r=6;r<=14;r++)deck.push({r,s});
   shuffle(deck);
-  const hands=[[],[]];
-  for(let i=0;i<6;i++){hands[0].push(deck.shift());hands[1].push(deck.shift())}
+  const hands=Array.from({length:n},()=>[]);
+  for(let i=0;i<6;i++)for(let p=0;p<n;p++)hands[p].push(deck.shift());
   const trumpCard=deck[deck.length-1],T=trumpCard.s;
   const low=p=>Math.min(99,...hands[p].filter(c=>c.s===T).map(c=>c.r));
-  let attacker=low(0)<low(1)?0:low(1)<low(0)?1:(Math.random()<.5?0:1);
-  const why=low(attacker)<99?`lowest trump, ${RN(low(attacker))}${SYM[T]}`:"nobody had a trump";
-  return {deck,trumpCard,trump:T,hands,table:[],discard:0,attacker,phase:"play",
-    limit:Math.min(6,hands[1-attacker].length),over:null,v:0,log:`@${attacker} went first (${why}).`};
+  const lows=hands.map((_,p)=>low(p)),best=Math.min(...lows);
+  const attacker=best<99?lows.indexOf(best):Math.floor(Math.random()*n);
+  const why=best<99?`lowest trump, ${RN(best)}${SYM[T]}`:"nobody had a trump";
+  const st={n,kinds,names,deck,trumpCard,trump:T,hands,table:[],discard:0,attacker,phase:"play",passed:[],out:[],
+    over:null,v:0,log:`@${attacker} went first (${why}).`};
+  st.limit=Math.min(6,hands[defender(st)].length);
+  return st;
 }
+const isIn=(st,p)=>!st.out.includes(p);
+function nextIn(st,p){for(let i=1;i<=st.n;i++){const q=(p+i)%st.n;if(isIn(st,q))return q}return -1}
+const defender=st=>nextIn(st,st.attacker);
+function throwers(st){const D=defender(st),r=[];for(let i=0;i<st.n;i++){const q=(st.attacker+i)%st.n;if(q!==D&&isIn(st,q))r.push(q)}return r}
 const beats=(a,d,T)=>(d.s===a.s&&d.r>a.r)||(d.s===T&&a.s!==T);
 function actor(st){
   if(st.over)return -1;
-  if(st.phase==="taking")return st.attacker;
-  return st.table.some(p=>!p.d)?1-st.attacker:st.attacker;
+  if(st.phase==="play"&&st.table.some(p=>!p.d))return defender(st);
+  if(!st.table.length)return st.attacker;
+  const t=throwers(st).find(q=>!st.passed.includes(q));
+  return t===undefined?-1:t;
 }
 function canThrow(st,c){
   if(!st.table.length)return true;
@@ -168,7 +185,7 @@ function canThrow(st,c){
 function legalMoves(st,p){
   if(actor(st)!==p)return [];
   const out=[],h=st.hands[p];
-  if(p===st.attacker){
+  if(p!==defender(st)){
     h.forEach(c=>{if(canThrow(st,c))out.push({type:"play",card:key(c)})});
     if(st.table.length)out.push({type:"done"});
   }else{
@@ -179,34 +196,35 @@ function legalMoves(st,p){
 }
 function draw(st,p){while(st.hands[p].length<6&&st.deck.length)st.hands[p].push(st.deck.shift())}
 function endBout(st){
-  const A=st.attacker,D=1-A,cards=st.table.flatMap(p=>p.d?[p.a,p.d]:[p.a]);
-  if(st.phase==="taking"){st.hands[D].push(...cards);st.log=`@${D} picked up ${cards.length} card${cards.length>1?"s":""}.`}
-  else{st.discard+=cards.length;st.log=`Beaten off — ${cards.length} cards to the discard.`;st.attacker=D}
-  st.table=[];st.phase="play";
-  draw(st,A);draw(st,D);
-  if(!st.deck.length){
-    const e0=!st.hands[0].length,e1=!st.hands[1].length;
-    if(e0&&e1)st.over={draw:true};else if(e0)st.over={loser:1};else if(e1)st.over={loser:0};
-  }
-  st.limit=Math.min(6,st.hands[1-st.attacker].length);
+  const A=st.attacker,D=defender(st),cards=st.table.flatMap(p=>p.d?[p.a,p.d]:[p.a]);
+  const took=st.phase==="taking",order=throwers(st);
+  if(took){st.hands[D].push(...cards);st.log=`@${D} picked up ${cards.length} card${cards.length>1?"s":""}.`}
+  else{st.discard+=cards.length;st.log=`Beaten off — ${cards.length} cards to the discard.`}
+  st.table=[];st.phase="play";st.passed=[];
+  order.forEach(q=>draw(st,q));draw(st,D);
+  if(!st.deck.length)for(let q=0;q<st.n;q++)if(isIn(st,q)&&!st.hands[q].length){st.out.push(q);st.log+=` @${q} got rid of every card — safe.`}
+  const left=[...Array(st.n).keys()].filter(q=>isIn(st,q));
+  if(left.length<=1){st.over=left.length?{loser:left[0]}:{draw:true};return}
+  st.attacker=took?nextIn(st,D):(isIn(st,D)?D:nextIn(st,D));
+  st.limit=Math.min(6,st.hands[defender(st)].length);
 }
 function apply(st0,p,m){
   if(!legalMoves(st0,p).some(x=>x.type===m.type&&x.card===m.card&&x.target===m.target))throw new Error("illegal move");
   const st=clone(st0);st.v++;
   const pull=k=>{const h=st.hands[p];return h.splice(h.findIndex(c=>key(c)===k),1)[0]};
-  if(m.type==="play"){if(!st.table.length)st.log="";st.table.push({a:pull(m.card),d:null})}
+  if(m.type==="play"){if(!st.table.length)st.log="";st.table.push({a:pull(m.card),d:null});st.passed=[]}
   else if(m.type==="beat")st.table[m.target].d=pull(m.card);
-  else if(m.type==="take"){st.phase="taking";st.log=`@${p} is taking.`}
-  else if(m.type==="done")endBout(st);
+  else if(m.type==="take"){st.phase="taking";st.passed=[];st.log=`@${p} chose to take.`}
+  else if(m.type==="done"){st.passed.push(p);if(throwers(st).every(q=>st.passed.includes(q)))endBout(st)}
   return st;
 }
 
-/* ───────── computer opponent ───────── */
+/* ───────── computer players ───────── */
 function aiMove(st,p){
   const T=st.trump,late=st.deck.length<=2,moves=legalMoves(st,p);
   const card=k=>st.hands[p].find(c=>key(c)===k);
   const cost=c=>c.r+(c.s===T?20:0);
-  if(p===st.attacker){
+  if(p!==defender(st)){
     const plays=moves.filter(m=>m.type==="play").map(m=>({m,c:card(m.card)}));
     if(!st.table.length){
       const cnt={};st.hands[p].forEach(c=>{if(c.s!==T)cnt[c.r]=(cnt[c.r]||0)+1});
@@ -232,28 +250,41 @@ function aiMove(st,p){
 
 /* ───────── controller ───────── */
 let S=null,me=0,mode=null,selected=null,autoT=null,peer=null,conn=null,prevKeys=new Set(),connected=false;
+let seats=[],started=false,online=[];
 const $=id=>document.getElementById(id);
-const oppLabel=()=>mode==="ai"?"Computer":"Your friend";
-const label=p=>p===me?"You":oppLabel();
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[c]);
+const myName=()=>(localStorage.getItem("durak-name")||"").trim().slice(0,20);
+const label=p=>p===me?"You":esc(S.names[p]);
 const say=s=>(s||"").replace(/@(\d)/g,(_,p)=>label(+p));
+const BOTS=["Ivan","Olga"];
 
-function startLocal(){mode="ai";me=0;teardownPeer();S=newGame();selected=null;closeOverlay();changed()}
+function startLocal(bots){
+  mode="ai";me=0;teardownPeer();
+  const kinds=["human"],names=[myName()||"You"];
+  for(let i=0;i<bots;i++){kinds.push("ai");names.push(bots===1?"Computer":BOTS[i])}
+  S=newGame(kinds,names);selected=null;closeOverlay();changed();
+}
 function dispatch(p,m){
   try{S=apply(S,p,m)}catch(e){return}
-  selected=null;changed();
+  if(actor(S)!==me)selected=null;
+  changed();
 }
 function changed(){
   render();
-  if(mode==="host"&&conn&&conn.open)conn.send({t:"state",S});
+  if(mode==="host")broadcast();
   scheduleAuto();
+}
+function broadcast(){
+  online=seats.map((s,i)=>i===0||s.kind!=="human"||!!(s.conn&&s.conn.open));
+  seats.forEach(s=>{if(s.conn&&s.conn.open)s.conn.send({t:"state",S,online})});
 }
 function scheduleAuto(){
   clearTimeout(autoT);
   if(!S||mode==="guest")return;
   const a=actor(S);if(a<0)return;
   const moves=legalMoves(S,a);
-  if(moves.length===1&&moves[0].type==="done")autoT=setTimeout(()=>dispatch(a,{type:"done"}),1000);
-  else if(mode==="ai"&&a===1)autoT=setTimeout(()=>dispatch(1,aiMove(S,1)),600+Math.random()*500);
+  if(moves.length===1&&moves[0].type==="done")autoT=setTimeout(()=>dispatch(a,{type:"done"}),S.table.every(p=>p.d)||S.phase==="taking"?750:400);
+  else if(S.kinds[a]==="ai")autoT=setTimeout(()=>dispatch(a,aiMove(S,a)),600+Math.random()*500);
 }
 function send(m){
   selected=null;
@@ -261,8 +292,7 @@ function send(m){
   else dispatch(me,m);
 }
 function again(){
-  if(mode==="ai")startLocal();
-  else if(mode==="host"){S=newGame();selected=null;changed()}
+  if(mode==="ai"||mode==="host"){S=newGame(S.kinds,S.names);selected=null;changed()}
   else if(mode==="guest"&&conn&&conn.open)conn.send({t:"again"});
 }
 
@@ -276,15 +306,26 @@ function sortHand(h){
   const order=["s","h","c","d"].filter(s=>s!==S.trump).concat(S.trump);
   return [...h].sort((a,b)=>order.indexOf(a.s)-order.indexOf(b.s)||a.r-b.r);
 }
+function roleOf(p){
+  if(S.over)return S.over.loser===p?" · <b>durak</b>":"";
+  if(!isIn(S,p))return " · <b>safe</b>";
+  return p===S.attacker?" · <b>attacking</b>":p===defender(S)?" · <b>defending</b>":"";
+}
 function render(){
   if(!S)return;
-  const op=1-me,act=actor(S),mine=legalMoves(S,me),T=S.trump;
+  const act=actor(S),mine=legalMoves(S,me),T=S.trump;
   $("trumpBadge").hidden=false;$("trumpBadge").innerHTML=`Trump ${SYM[T]} ${SUITNAME[T]}`;
-  const role=p=>S.over?"":p===S.attacker?" · <b>attacking</b>":" · <b>defending</b>";
-  $("oppName").innerHTML=`${oppLabel()} — ${S.hands[op].length} card${S.hands[op].length===1?"":"s"}${role(op)}`;
-  $("myName").innerHTML=`You${role(me)}`;
-  $("oppHand").innerHTML=S.hands[op].map(()=>backHTML()).join("");
-  // deck
+  // opponents, in turn order after me
+  const opps=[...Array(S.n-1).keys()].map(i=>(me+1+i)%S.n);
+  $("opps").className="opps"+(opps.length>1?" multi":"");
+  $("opps").innerHTML=opps.map(p=>{
+    const k=S.hands[p].length,off=online.length&&online[p]===false?" <em>(offline)</em>":"",bot=S.kinds[p]==="ai"&&mode!=="ai"?" <em>(computer)</em>":"";
+    return `<div class="seat${act===p?" turn":""}${isIn(S,p)?"":" out"}"><div class="who">${esc(S.names[p])}${bot}${off} — ${k} card${k===1?"":"s"}${roleOf(p)}</div>
+      <div class="hand">${S.hands[p].map(()=>backHTML()).join("")}</div></div>`;
+  }).join("");
+  $("meSeat").className="seat me"+(act===me?" turn":"");
+  $("myName").innerHTML=`You${roleOf(me)}`;
+  // deck + discard
   const d=S.deck.length;
   $("deck").innerHTML=d?`${cardHTML(S.trumpCard,"trumpcard")}${d>1?backHTML("stack"):""}<div class="count">${d} left</div>`
     :`<div class="bigsuit">${SYM[T]}</div><div class="count">deck empty</div>`;
@@ -303,21 +344,31 @@ function render(){
   hand.classList.toggle("turn",act===me);
   hand.innerHTML=sortHand(S.hands[me]).map(c=>cardHTML(c,(playable.has(key(c))?"ok":"")+(selected===key(c)?" sel":""))).join("");
   fitHand();
-  // status + buttons
-  const st=$("status");let line="";
+  // status
+  const D=defender(S);let line="";
   if(S.over){
-    line=S.over.draw?"A draw — nobody is the durak.":S.over.loser===me?"You're the durak.":`You win! ${oppLabel()} is the durak.`;
-  }else if(mode==="guest"&&!connected)line="Disconnected from your friend…";
+    if(S.over.draw)line="A draw — nobody is the durak.";
+    else if(S.over.loser===me)line="You're the durak.";
+    else line=(S.n===2?"You win! ":"You're safe! ")+`${label(S.over.loser)} is the durak.`;
+  }else if(mode==="guest"&&!connected)line="Disconnected — reload the page to rejoin.";
   else if(act===me){
-    if(me===S.attacker){
-      line=!S.table.length?"Your attack — play any card.":S.phase==="taking"?`${oppLabel()} is taking — throw in more, or press Done.`:"All beaten — throw in a matching rank, or call Bito.";
+    if(me!==D){
+      if(!S.table.length)line=`Your attack on ${label(D)} — play any card.`;
+      else if(S.phase==="taking")line=`${label(D)} is taking — throw in more, or press Done.`;
+      else line="All beaten — throw in a matching rank, or pass.";
     }else line=S.table.filter(p=>!p.d).length>1?"Defend — pick a card, then the card it beats. Or take.":"Defend — beat it, or take.";
-  }else line=mode==="ai"?"Computer is thinking…":"Waiting for your friend…";
-  st.innerHTML=`${line}<small>${say(S.log)}</small>`;
+  }else if(!isIn(S,me))line=`You're out of cards — safe. ${act>=0?label(act)+" to play…":""}`;
+  else if(act>=0){
+    const off=online.length&&online[act]===false;
+    line=S.kinds[act]==="ai"?`${label(act)} is thinking…`:`Waiting for ${label(act)}${off?" (offline)":""}…`;
+  }
+  $("status").innerHTML=`${line}<small>${say(S.log)}</small>`;
+  // buttons
   const can=t=>mine.some(m=>m.type===t);
   $("takeBtn").hidden=!can("take");
   $("doneBtn").hidden=!can("done");
-  $("doneBtn").textContent=S.phase==="taking"?"Done":"Bito";
+  const othersLeft=throwers(S).some(q=>q!==me&&!S.passed.includes(q));
+  $("doneBtn").textContent=S.phase==="taking"?"Done":othersLeft?"Pass":"Bito";
   $("againBtn").hidden=!S.over;
   updateConn();
 }
@@ -348,19 +399,26 @@ $("menuBtn").onclick=()=>showMenu();
 
 /* ───────── overlay / lobby ───────── */
 const RULES=`<details><summary>How to play</summary><ul>
-<li>36 cards (6 to Ace). Everyone gets 6; the bottom card of the deck sets the trump suit.</li>
-<li>The attacker plays a card. The defender beats it with a higher card of the same suit, or with any trump (if the attack isn't trump).</li>
-<li>The attacker may keep throwing in cards whose rank is already on the table — at most 6, and never more than the defender started with.</li>
-<li>If the defender beats everything, the cards are discarded (<i>bito</i>) and the defender attacks next. If they can't (or won't), they <b>take</b> the whole table — and the attacker may pile on extra matching cards first.</li>
-<li>After each round, hands are refilled to 6, attacker first. When the deck runs out, whoever is left holding cards is the <b>durak</b> — the fool.</li>
+<li>36 cards (6 to Ace), 2 or 3 players. Everyone gets 6; the bottom card of the deck sets the trump suit.</li>
+<li>The attacker plays a card at the next player round the table, the defender. The defender beats it with a higher card of the same suit, or with any trump (if the attack isn't trump).</li>
+<li>Anyone except the defender may then throw in cards whose rank is already on the table — at most 6, and never more than the defender started with.</li>
+<li>If the defender beats everything, the cards are discarded (<i>bito</i>) and the defender attacks next. If they can't (or won't), they <b>take</b> the whole table — the others may pile on extra matching cards first — and they lose their turn to attack.</li>
+<li>After each round, hands are refilled to 6, attackers first, defender last. Once the deck is gone, anyone who runs out of cards is safe. The last one left holding cards is the <b>durak</b> — the fool.</li>
 </ul></details>`;
 function openOverlay(html){$("panel").innerHTML=html;$("overlay").hidden=false}
 function closeOverlay(){$("overlay").hidden=true}
+function nameField(){
+  setTimeout(()=>{const i=$("nm");if(i)i.oninput=()=>localStorage.setItem("durak-name",i.value.trim().slice(0,20))});
+  return `<label for="nm">Your name</label><input id="nm" maxlength="20" placeholder="e.g. Sasha" value="${esc(myName())}">`;
+}
 function showMenu(){
-  openOverlay(`<h2>Durak</h2><p>The classic Russian card game — don't be the last one holding cards.</p>
-  <div class="row"><button class="btn primary" id="vsAi">Play the computer</button><button class="btn" id="vsFriend">Play a friend</button></div>${RULES}
+  openOverlay(`<h2>Durak</h2><p>The classic Russian card game — don't be the last one holding cards.</p>${nameField()}
+  <h3>Play the computer</h3><div class="row"><button class="btn primary" data-ai="1">1 opponent</button><button class="btn primary" data-ai="2">2 opponents</button></div>
+  <h3>Play friends by link</h3><div class="row"><button class="btn" data-host="2">2 players</button><button class="btn" data-host="3">3 players</button></div>
+  ${RULES}
   ${S?'<p style="margin:1rem 0 0"><button class="btn" id="resume">Back to the game</button></p>':""}`);
-  $("vsAi").onclick=startLocal;$("vsFriend").onclick=host;
+  document.querySelectorAll("[data-ai]").forEach(b=>b.onclick=()=>startLocal(+b.dataset.ai));
+  document.querySelectorAll("[data-host]").forEach(b=>b.onclick=()=>host(+b.dataset.host));
   if(S)$("resume").onclick=closeOverlay;
 }
 
@@ -373,73 +431,136 @@ function loadPeer(){
     document.head.append(s);
   });
 }
-function teardownPeer(){try{conn&&conn.close()}catch(e){}try{peer&&peer.destroy()}catch(e){}peer=conn=null;connected=false;updateConn();
-  if(location.hash)history.replaceState(null,"",location.pathname+location.search)}
-function updateConn(){
-  const c=$("conn");if(mode!=="host"&&mode!=="guest"){c.hidden=true;return}
-  c.hidden=false;c.className="conn "+(connected?"on":"off");c.textContent=connected?"Friend connected":"Not connected";
+function teardownPeer(keepHash){
+  try{conn&&conn.close()}catch(e){}seats.forEach(s=>{try{s.conn&&s.conn.close()}catch(e){}});
+  try{peer&&peer.destroy()}catch(e){}
+  peer=conn=null;connected=false;seats=[];online=[];started=false;clearTimeout(autoT);updateConn();
+  if(location.hash&&!keepHash)history.replaceState(null,"",location.pathname+location.search);
 }
-const rid=()=>Array.from(crypto.getRandomValues(new Uint8Array(6)),b=>"abcdefghjkmnpqrstuvwxyz23456789"[b%31]).join("");
+function updateConn(){
+  const c=$("conn");
+  if(mode==="guest"){c.hidden=false;c.className="conn "+(connected?"on":"off");c.textContent=connected?"Connected":"Not connected";return}
+  if(mode==="host"&&seats.length){
+    const humans=seats.slice(1).filter(s=>s.kind==="human"),on=humans.filter(s=>s.conn&&s.conn.open).length;
+    c.hidden=!humans.length;c.className="conn "+(on===humans.length?"on":"off");
+    c.textContent=humans.length===1?(on?"Friend connected":"Friend offline"):`${on}/${humans.length} friends online`;return;
+  }
+  c.hidden=true;
+}
+const rid=(n=6)=>Array.from(crypto.getRandomValues(new Uint8Array(n)),b=>"abcdefghjkmnpqrstuvwxyz23456789"[b%31]).join("");
+const cleanName=s=>String(s||"").replace(/\s+/g," ").trim().slice(0,20);
 
-async function host(){
-  teardownPeer();mode="host";me=0;S=null;clearTimeout(autoT);
-  openOverlay(`<h2>Play a friend</h2><p>Setting up your table…</p>`);
+async function host(size){
+  teardownPeer();mode="host";me=0;S=null;
+  seats=[{name:myName()||"Host",kind:"human",conn:null,token:null}];
+  for(let i=1;i<size;i++)seats.push({name:null,kind:null,conn:null,token:null});
+  openOverlay(`<h2>Play friends</h2><p>Setting up your table…</p>`);
   try{await loadPeer()}catch(e){return netError(e.message)}
   const id="durak-"+rid();
   peer=new Peer(id);
-  peer.on("open",()=>{
-    const link=location.origin+location.pathname+"#"+id;
-    openOverlay(`<h2>Play a friend</h2><p>Send this link to your friend. The game starts as soon as they open it — keep this tab open.</p>
-      <input id="link" readonly value="${link}"><div class="row"><button class="btn primary" id="copy">Copy link</button>
-      ${navigator.share?'<button class="btn" id="share">Share…</button>':""}<button class="btn" id="cancel">Cancel</button></div>
-      <p class="muted" style="margin-top:1rem">Waiting for your friend…</p>`);
-    $("link").onclick=e=>e.target.select();
-    $("copy").onclick=async()=>{try{await navigator.clipboard.writeText(link);$("copy").textContent="Copied!"}catch(e){$("link").select()}};
-    if(navigator.share)$("share").onclick=()=>navigator.share({title:"Durak",text:"Play Durak with me:",url:link}).catch(()=>{});
-    $("cancel").onclick=()=>{teardownPeer();mode=null;showMenu()};
-  });
+  peer.on("open",()=>{const link=location.origin+location.pathname+"#"+id;hostLobby(link)});
   peer.on("connection",c=>{
-    const old=conn;conn=c;try{old&&old.close()}catch(e){}
-    c.on("open",()=>{
-      connected=true;
-      if(!S)S=newGame();
-      closeOverlay();changed();
+    c.on("data",msg=>onHostData(c,msg));
+    c.on("close",()=>{
+      const i=seats.findIndex(s=>s.conn===c);if(i<1)return;
+      if(!started){seats[i]={name:null,kind:null,conn:null,token:null};refreshLobby()}
+      else{seats[i].conn=null;render();broadcast()}
     });
-    c.on("data",msg=>{
-      if(c!==conn||!S)return;
-      if(msg.t==="act")dispatch(1,msg.m);
-      else if(msg.t==="again"&&S.over){S=newGame();changed()}
-    });
-    c.on("close",()=>{if(c===conn){connected=false;conn=null;render()}});
   });
   peer.on("disconnected",()=>{try{peer.reconnect()}catch(e){}});
-  peer.on("error",e=>{if(!S)netError("Couldn't open a table ("+e.type+"). Try again.")});
+  peer.on("error",e=>{if(!started&&e.type!=="peer-unavailable")netError("Couldn't open a table ("+e.type+"). Try again.")});
 }
-async function join(hostId){
-  mode="guest";me=1;
-  openOverlay(`<h2>Durak</h2><p>Joining your friend's table…</p>`);
+let lobbyLink="";
+function hostLobby(link){
+  lobbyLink=link;
+  const n=seats.length-1;
+  openOverlay(`<h2>Play friends</h2><p>Send this link to ${n===1?"your friend":"up to two friends"}. Keep this tab open — it hosts the game.</p>
+    <input id="link" readonly value="${link}"><div class="row"><button class="btn" id="copy">Copy link</button>
+    ${navigator.share?'<button class="btn" id="share">Share…</button>':""}</div>
+    <h3>At the table</h3><ul class="seats" id="seatList"></ul>
+    <div class="row"><button class="btn primary" id="startNow">Start</button><button class="btn" id="cancel">Cancel</button></div>
+    <p class="muted" id="startHint" style="margin-top:.8rem"></p>`);
+  $("link").onclick=e=>e.target.select();
+  $("copy").onclick=async()=>{try{await navigator.clipboard.writeText(link);$("copy").textContent="Copied!"}catch(e){$("link").select()}};
+  if(navigator.share)$("share").onclick=()=>navigator.share({title:"Durak",text:"Play Durak with me:",url:link}).catch(()=>{});
+  $("cancel").onclick=()=>{teardownPeer();mode=null;S=null;showMenu()};
+  $("startNow").onclick=startHosted;
+  refreshLobby();
+}
+function lobbyNames(){return seats.map((s,i)=>s.kind?s.name:null)}
+function refreshLobby(){
+  if(started)return;
+  const list=$("seatList");
+  if(list){
+    list.innerHTML=seats.map((s,i)=>`<li>${s.kind?esc(s.name):"<span>waiting…</span>"}<span>${i===0?"you":s.kind?"joined":"computer if empty"}</span></li>`).join("");
+    const empty=seats.filter(s=>!s.kind).length;
+    $("startHint").textContent=empty===seats.length-1?"Waiting for someone to open the link…":empty?"Start now and the empty seat plays as the computer, or wait for more.":"Everyone's here — starting…";
+    $("startNow").disabled=empty===seats.length-1;
+  }
+  seats.forEach(s=>{if(s.conn&&s.conn.open)s.conn.send({t:"lobby",names:lobbyNames()})});
+  updateConn();
+}
+function startHosted(){
+  if(started)return;
+  started=true;let b=0;
+  seats.forEach(s=>{if(!s.kind){s.kind="ai";s.name=BOTS[b++]}});
+  S=newGame(seats.map(s=>s.kind),seats.map(s=>s.name));
+  closeOverlay();changed();
+}
+function onHostData(c,msg){
+  if(msg.t==="hello"){
+    let i=seats.findIndex((s,j)=>j>0&&s.token&&s.token===msg.token);
+    if(i<0&&!started)i=seats.findIndex((s,j)=>j>0&&!s.kind);
+    if(i<0){c.send({t:"full"});setTimeout(()=>c.close(),800);return}
+    const old=seats[i].conn;
+    seats[i].conn=c;seats[i].token=msg.token;seats[i].kind="human";
+    if(!started||!seats[i].name)seats[i].name=cleanName(msg.name)||`Player ${i+1}`;
+    if(old&&old!==c)try{old.close()}catch(e){}
+    c.send({t:"welcome",seat:i});
+    if(started){render();broadcast()}
+    else{refreshLobby();if(seats.every(s=>s.kind))setTimeout(startHosted,600)}
+    return;
+  }
+  const i=seats.findIndex(s=>s.conn===c);if(i<1||!S)return;
+  if(msg.t==="act")dispatch(i,msg.m);
+  else if(msg.t==="again"&&S.over)again();
+}
+
+function joinPrompt(hostId){
+  openOverlay(`<h2>Durak</h2><p>You've been invited to a game.</p>${nameField()}
+    <div class="row"><button class="btn primary" id="joinBtn">Join the table</button></div>${RULES}`);
+  $("joinBtn").onclick=()=>join(hostId,myName());
+  $("nm").onkeydown=e=>{if(e.key==="Enter")$("joinBtn").click()};
+}
+async function join(hostId,name){
+  teardownPeer(true);mode="guest";me=1;S=null;selected=null;
+  openOverlay(`<h2>Durak</h2><p>Joining the table…</p>`);
   try{await loadPeer()}catch(e){return netError(e.message)}
+  const tk="durak-tok-"+hostId;let token=localStorage.getItem(tk);
+  if(!token){token=rid(10);localStorage.setItem(tk,token)}
   peer=new Peer();
-  const fail=setTimeout(()=>{if(!connected)netError("Couldn't reach your friend's table. Make sure their tab is still open, or ask for a fresh link.")},20000);
+  const fail=setTimeout(()=>{if(!connected)netError("Couldn't reach the table. Make sure the host's tab is still open, or ask for a fresh link.")},20000);
   peer.on("open",()=>{
     conn=peer.connect(hostId,{reliable:true});
-    conn.on("open",()=>{connected=true;clearTimeout(fail);closeOverlay();updateConn()});
+    conn.on("open",()=>{connected=true;clearTimeout(fail);conn.send({t:"hello",name,token});updateConn()});
     conn.on("data",msg=>{
-      if(msg.t==="state"){S=msg.S;if(selected&&!legalMoves(S,me).some(m=>m.card===selected))selected=null;render()}
-      else if(msg.t==="full")netError("That table already has two players.");
+      if(msg.t==="welcome"){me=msg.seat;if(!S)openOverlay(`<h2>Durak</h2><p>You're in. Waiting for the host to start…</p><ul class="seats" id="seatList"></ul>`)}
+      else if(msg.t==="lobby"&&!S&&$("seatList"))$("seatList").innerHTML=msg.names.map((n,i)=>`<li>${n?esc(n):"<span>waiting…</span>"}<span>${i===me?"you":i===0?"host":""}</span></li>`).join("");
+      else if(msg.t==="state"){S=msg.S;online=msg.online||[];closeOverlay();if(selected&&!legalMoves(S,me).some(m=>m.card===selected))selected=null;render()}
+      else if(msg.t==="full")netError("That table is already full.");
     });
-    conn.on("close",()=>{connected=false;render()});
+    conn.on("close",()=>{connected=false;render();updateConn()});
   });
-  peer.on("error",e=>{clearTimeout(fail);if(!connected)netError(e.type==="peer-unavailable"?"That table is gone — your friend may have closed the tab. Ask for a new link.":"Connection problem ("+e.type+").")});
+  peer.on("error",e=>{clearTimeout(fail);if(!connected)netError(e.type==="peer-unavailable"?"That table is gone — the host may have closed their tab. Ask for a new link.":"Connection problem ("+e.type+").")});
 }
 function netError(msg){
   openOverlay(`<h2>Hmm.</h2><p>${msg}</p><div class="row"><button class="btn primary" id="vsAi">Play the computer</button><button class="btn" id="back">Menu</button></div>`);
-  $("vsAi").onclick=startLocal;$("back").onclick=()=>{teardownPeer();mode=null;showMenu()};
+  $("vsAi").onclick=()=>startLocal(1);$("back").onclick=()=>{teardownPeer();mode=null;S=null;showMenu()};
 }
 
 /* ───────── boot ───────── */
 const h=location.hash.slice(1);
-if(/^durak-[a-z0-9]+$/.test(h))join(h);else showMenu();
+if(/^durak-[a-z0-9]+$/.test(h))joinPrompt(h);else showMenu();
 </script>
 </body>
 </html>
